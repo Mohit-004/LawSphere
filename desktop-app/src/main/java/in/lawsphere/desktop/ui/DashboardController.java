@@ -28,7 +28,8 @@ public final class DashboardController {
     public void initialize() {
         view.setRefreshHandler(this::refresh);
         view.setAskHandler(this::ask);
-        view.setLibraryHandlers(this::uploadDocument, this::indexDocument, this::refreshDocuments);
+        view.setLibraryHandlers(
+                this::uploadDocument, this::ingestText, this::indexDocument, this::refreshDocuments);
         refresh();
         refreshDocuments();
     }
@@ -132,6 +133,33 @@ public final class DashboardController {
             view.setLibraryBusy(false);
         });
         startTask(task, "lawsphere-document-index");
+    }
+
+    private void ingestText(DashboardView.TextIngestSelection selection) {
+        view.setLibraryBusy(true);
+        view.showLibraryMessage("Storing text and creating citation-aware chunks locally…");
+        Task<DocumentIngestResponse> task = new Task<>() {
+            @Override
+            protected DocumentIngestResponse call() {
+                processManager.startIfNeeded();
+                return client.ingestText(
+                        selection.title(), selection.source(), selection.content());
+            }
+        };
+        task.setOnSucceeded(event -> {
+            DocumentIngestResponse result = task.getValue();
+            view.clearPastedText();
+            view.showLibraryMessage("Stored “" + result.title() + "” with "
+                    + result.chunkCount() + " searchable chunks. Index it to use the Ask tab.");
+            view.setLibraryBusy(false);
+            refreshDocuments();
+        });
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            view.showLibraryMessage(failure == null ? "Text ingestion failed." : failure.getMessage());
+            view.setLibraryBusy(false);
+        });
+        startTask(task, "lawsphere-text-ingestion");
     }
 
     private void refreshDocuments() {

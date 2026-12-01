@@ -42,6 +42,10 @@ public final class DashboardView extends BorderPane {
     private final Label libraryMessage = new Label();
     private final ListView<DocumentSummary> documents = new ListView<>();
     private final Button uploadButton = new Button("Upload PDF/DOCX");
+    private final TextField pastedTextTitle = new TextField();
+    private final TextField pastedTextSource = new TextField();
+    private final TextArea pastedTextContent = new TextArea();
+    private final Button ingestTextButton = new Button("Store text and create chunks");
     private final Button refreshDocumentsButton = new Button("Refresh library");
     private final Button indexButton = new Button("Index selected document");
     private Path selectedFile;
@@ -68,14 +72,14 @@ public final class DashboardView extends BorderPane {
     private VBox createLibraryContent() {
         Label heading = new Label("Local document library");
         heading.getStyleClass().add("section-heading");
-        Label note = new Label("Upload a PDF or DOCX, then index it before using the Ask tab.");
+        Label note = new Label("Add a source, then index it before using the Ask tab.");
         note.getStyleClass().add("subtitle");
-        documentTitle.setPromptText("Document title (optional)");
-        documentSource.setPromptText("Source reference (optional)");
-        selectedFileLabel.getStyleClass().add("summary");
-        uploadButton.getStyleClass().add("secondary-button");
-        refreshDocumentsButton.getStyleClass().add("secondary-button");
-        indexButton.getStyleClass().add("secondary-button");
+        TabPane ingestTabs = new TabPane();
+        Tab fileTab = new Tab("PDF / DOCX", createFileUploadPane());
+        fileTab.setClosable(false);
+        Tab textTab = new Tab("Paste text", createPastedTextPane());
+        textTab.setClosable(false);
+        ingestTabs.getTabs().setAll(fileTab, textTab);
         documents.setPlaceholder(new Label("No documents ingested yet."));
         documents.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
             @Override
@@ -91,11 +95,36 @@ public final class DashboardView extends BorderPane {
         indexButton.setDisable(true);
         libraryMessage.getStyleClass().add("summary");
         libraryMessage.setWrapText(true);
-        VBox content = new VBox(12, heading, note, documentTitle, documentSource,
-                selectedFileLabel, uploadButton, libraryMessage, new Label("Stored documents"),
-                documents, new HBox(10, refreshDocumentsButton, indexButton));
+        VBox content = new VBox(12, heading, note, ingestTabs, libraryMessage,
+                new Label("Stored documents"), documents,
+                new HBox(10, refreshDocumentsButton, indexButton));
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(documents, Priority.ALWAYS);
+        return content;
+    }
+
+    private VBox createFileUploadPane() {
+        documentTitle.setPromptText("Document title (optional)");
+        documentSource.setPromptText("Source reference (optional)");
+        selectedFileLabel.getStyleClass().add("summary");
+        uploadButton.getStyleClass().add("secondary-button");
+        refreshDocumentsButton.getStyleClass().add("secondary-button");
+        indexButton.getStyleClass().add("secondary-button");
+        VBox content = new VBox(10, documentTitle, documentSource, selectedFileLabel, uploadButton);
+        content.setPadding(new Insets(12));
+        return content;
+    }
+
+    private VBox createPastedTextPane() {
+        pastedTextTitle.setPromptText("Document title");
+        pastedTextSource.setPromptText("Source reference (optional)");
+        pastedTextContent.setPromptText("Paste or type source text here (up to 2 million characters).");
+        pastedTextContent.setWrapText(true);
+        ingestTextButton.getStyleClass().add("secondary-button");
+        VBox.setVgrow(pastedTextContent, Priority.ALWAYS);
+        VBox content = new VBox(10, pastedTextTitle, pastedTextSource, pastedTextContent, ingestTextButton);
+        content.setPadding(new Insets(12));
+        VBox.setVgrow(pastedTextContent, Priority.ALWAYS);
         return content;
     }
 
@@ -195,6 +224,7 @@ public final class DashboardView extends BorderPane {
 
     public void setLibraryHandlers(
             Consumer<UploadSelection> uploadHandler,
+            Consumer<TextIngestSelection> textHandler,
             Consumer<DocumentSummary> indexHandler,
             Runnable refreshHandler) {
         uploadButton.setOnAction(event -> {
@@ -216,6 +246,8 @@ public final class DashboardView extends BorderPane {
             uploadHandler.accept(new UploadSelection(
                     selectedFile, documentTitle.getText(), documentSource.getText()));
         });
+        ingestTextButton.setOnAction(event -> textHandler.accept(new TextIngestSelection(
+                pastedTextTitle.getText(), pastedTextSource.getText(), pastedTextContent.getText())));
         indexButton.setOnAction(event -> {
             DocumentSummary selected = documents.getSelectionModel().getSelectedItem();
             if (selected != null) {
@@ -231,6 +263,12 @@ public final class DashboardView extends BorderPane {
 
     public void setLibraryBusy(boolean busy) {
         uploadButton.setDisable(busy);
+        documentTitle.setDisable(busy);
+        documentSource.setDisable(busy);
+        ingestTextButton.setDisable(busy);
+        pastedTextTitle.setDisable(busy);
+        pastedTextSource.setDisable(busy);
+        pastedTextContent.setDisable(busy);
         refreshDocumentsButton.setDisable(busy);
         documents.setDisable(busy);
         indexButton.setDisable(busy || documents.getSelectionModel().getSelectedItem() == null);
@@ -241,6 +279,15 @@ public final class DashboardView extends BorderPane {
     }
 
     public record UploadSelection(Path file, String title, String source) {
+    }
+
+    public record TextIngestSelection(String title, String source, String content) {
+    }
+
+    public void clearPastedText() {
+        pastedTextTitle.clear();
+        pastedTextSource.clear();
+        pastedTextContent.clear();
     }
 
     public void setAskLoading(boolean loading) {

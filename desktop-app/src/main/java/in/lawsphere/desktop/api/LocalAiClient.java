@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 
 public final class LocalAiClient {
@@ -115,6 +116,37 @@ public final class LocalAiClient {
         } catch (IOException exception) {
             throw new AiServiceException("Could not read the selected document", exception);
         }
+    }
+
+    public DocumentIngestResponse ingestText(String title, String source, String content) {
+        if (title == null || title.isBlank()) {
+            throw new AiServiceException("Enter a title for the text document.");
+        }
+        if (title.length() > 250) {
+            throw new AiServiceException("Document titles are limited to 250 characters.");
+        }
+        if (source != null && source.length() > 2000) {
+            throw new AiServiceException("Source references are limited to 2,000 characters.");
+        }
+        if (content == null || content.isBlank()) {
+            throw new AiServiceException("Paste text content before ingesting.");
+        }
+        if (content.length() > 2_000_000) {
+            throw new AiServiceException("Text documents are limited to 2 million characters.");
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("title", title.trim());
+        payload.put("content", content);
+        if (source != null && !source.isBlank()) {
+            payload.put("source", source.trim());
+        }
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/api/v1/documents/text"))
+                .timeout(Duration.ofMinutes(2))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(serialize(payload)))
+                .build();
+        return send(request, DocumentIngestResponse.class);
     }
 
     public DocumentIndexResponse indexDocument(String documentId) {
