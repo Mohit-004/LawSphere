@@ -1,6 +1,10 @@
 package in.lawsphere.desktop.ui;
 
 import in.lawsphere.desktop.api.AskResponse;
+import in.lawsphere.desktop.api.DocumentIndexResponse;
+import in.lawsphere.desktop.api.DocumentIngestResponse;
+import in.lawsphere.desktop.api.DocumentListResponse;
+import in.lawsphere.desktop.api.DocumentSummary;
 import in.lawsphere.desktop.api.LocalAiClient;
 import in.lawsphere.desktop.api.ModelList;
 import in.lawsphere.desktop.api.SystemStatus;
@@ -24,7 +28,9 @@ public final class DashboardController {
     public void initialize() {
         view.setRefreshHandler(this::refresh);
         view.setAskHandler(this::ask);
+        view.setLibraryHandlers(this::uploadDocument, this::indexDocument, this::refreshDocuments);
         refresh();
+        refreshDocuments();
     }
 
     private void ask(String question) {
@@ -74,6 +80,84 @@ public final class DashboardController {
             view.setLoading(false);
         });
         Thread worker = new Thread(task, "lawsphere-service-check");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void uploadDocument(DashboardView.UploadSelection selection) {
+        view.setLibraryBusy(true);
+        view.showLibraryMessage("Uploading and extracting document locally…");
+        Task<DocumentIngestResponse> task = new Task<>() {
+            @Override
+            protected DocumentIngestResponse call() {
+                processManager.startIfNeeded();
+                return client.uploadDocument(
+                        selection.file(), selection.title(), selection.source());
+            }
+        };
+        task.setOnSucceeded(event -> {
+            DocumentIngestResponse result = task.getValue();
+            view.showLibraryMessage("Stored “" + result.title() + "” with "
+                    + result.chunkCount() + " searchable chunks. Index it to use the Ask tab.");
+            view.setLibraryBusy(false);
+            refreshDocuments();
+        });
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            view.showLibraryMessage(failure == null ? "Document upload failed." : failure.getMessage());
+            view.setLibraryBusy(false);
+        });
+        startTask(task, "lawsphere-document-upload");
+    }
+
+    private void indexDocument(DocumentSummary document) {
+        view.setLibraryBusy(true);
+        view.showLibraryMessage("Embedding and indexing “" + document.title() + "”…");
+        Task<DocumentIndexResponse> task = new Task<>() {
+            @Override
+            protected DocumentIndexResponse call() {
+                processManager.startIfNeeded();
+                return client.indexDocument(document.id());
+            }
+        };
+        task.setOnSucceeded(event -> {
+            DocumentIndexResponse result = task.getValue();
+            view.showLibraryMessage("Indexed " + result.indexedChunks() + " chunks with "
+                    + result.embeddingModel() + ".");
+            view.setLibraryBusy(false);
+        });
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            view.showLibraryMessage(failure == null ? "Document indexing failed." : failure.getMessage());
+            view.setLibraryBusy(false);
+        });
+        startTask(task, "lawsphere-document-index");
+    }
+
+    private void refreshDocuments() {
+        view.setLibraryBusy(true);
+        Task<DocumentListResponse> task = new Task<>() {
+            @Override
+            protected DocumentListResponse call() {
+                processManager.startIfNeeded();
+                return client.listDocuments();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            view.showDocuments(task.getValue().documents());
+            view.setLibraryBusy(false);
+        });
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            view.showLibraryMessage(failure == null
+                    ? "Could not load the document library." : failure.getMessage());
+            view.setLibraryBusy(false);
+        });
+        startTask(task, "lawsphere-document-list");
+    }
+
+    private void startTask(Task<?> task, String threadName) {
+        Thread worker = new Thread(task, threadName);
         worker.setDaemon(true);
         worker.start();
     }

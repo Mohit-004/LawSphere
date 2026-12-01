@@ -1,11 +1,13 @@
 package in.lawsphere.desktop.ui;
 
 import in.lawsphere.desktop.api.AskResponse;
+import in.lawsphere.desktop.api.DocumentSummary;
 import in.lawsphere.desktop.api.ModelList;
 import in.lawsphere.desktop.api.SystemStatus;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.FileChooser;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Tab;
@@ -18,6 +20,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.function.Consumer;
+import java.nio.file.Path;
+import java.util.List;
 
 public final class DashboardView extends BorderPane {
     private final Label apiValue = new Label("Starting…");
@@ -32,6 +36,15 @@ public final class DashboardView extends BorderPane {
     private final TextArea answer = new TextArea();
     private final ListView<String> citations = new ListView<>();
     private final Label askError = new Label();
+    private final TextField documentTitle = new TextField();
+    private final TextField documentSource = new TextField();
+    private final Label selectedFileLabel = new Label("No file selected");
+    private final Label libraryMessage = new Label();
+    private final ListView<DocumentSummary> documents = new ListView<>();
+    private final Button uploadButton = new Button("Upload PDF/DOCX");
+    private final Button refreshDocumentsButton = new Button("Refresh library");
+    private final Button indexButton = new Button("Index selected document");
+    private Path selectedFile;
 
     public DashboardView() {
         getStyleClass().add("app-root");
@@ -46,8 +59,44 @@ public final class DashboardView extends BorderPane {
         overview.setClosable(false);
         Tab ask = new Tab("Ask", createAskContent());
         ask.setClosable(false);
-        tabs.getTabs().setAll(overview, ask);
+        Tab library = new Tab("Library", createLibraryContent());
+        library.setClosable(false);
+        tabs.getTabs().setAll(overview, ask, library);
         return tabs;
+    }
+
+    private VBox createLibraryContent() {
+        Label heading = new Label("Local document library");
+        heading.getStyleClass().add("section-heading");
+        Label note = new Label("Upload a PDF or DOCX, then index it before using the Ask tab.");
+        note.getStyleClass().add("subtitle");
+        documentTitle.setPromptText("Document title (optional)");
+        documentSource.setPromptText("Source reference (optional)");
+        selectedFileLabel.getStyleClass().add("summary");
+        uploadButton.getStyleClass().add("secondary-button");
+        refreshDocumentsButton.getStyleClass().add("secondary-button");
+        indexButton.getStyleClass().add("secondary-button");
+        documents.setPlaceholder(new Label("No documents ingested yet."));
+        documents.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(DocumentSummary item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null
+                        : item.title() + " · " + item.documentType().toUpperCase()
+                                + " · " + item.chunkCount() + " chunks");
+            }
+        });
+        documents.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, selected) -> indexButton.setDisable(selected == null));
+        indexButton.setDisable(true);
+        libraryMessage.getStyleClass().add("summary");
+        libraryMessage.setWrapText(true);
+        VBox content = new VBox(12, heading, note, documentTitle, documentSource,
+                selectedFileLabel, uploadButton, libraryMessage, new Label("Stored documents"),
+                documents, new HBox(10, refreshDocumentsButton, indexButton));
+        content.setPadding(new Insets(20, 36, 24, 36));
+        VBox.setVgrow(documents, Priority.ALWAYS);
+        return content;
     }
 
     private VBox createAskContent() {
@@ -142,6 +191,56 @@ public final class DashboardView extends BorderPane {
     public void setAskHandler(Consumer<String> handler) {
         askButton.setOnAction(event -> handler.accept(question.getText()));
         question.setOnAction(event -> handler.accept(question.getText()));
+    }
+
+    public void setLibraryHandlers(
+            Consumer<UploadSelection> uploadHandler,
+            Consumer<DocumentSummary> indexHandler,
+            Runnable refreshHandler) {
+        uploadButton.setOnAction(event -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Choose a legal document");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "PDF and Word documents", "*.pdf", "*.docx"));
+            var file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+            if (file == null) {
+                return;
+            }
+            selectedFile = file.toPath();
+            selectedFileLabel.setText(file.getName());
+            if (documentTitle.getText().isBlank()) {
+                String name = file.getName();
+                int extensionPosition = name.lastIndexOf('.');
+                documentTitle.setText(extensionPosition > 0 ? name.substring(0, extensionPosition) : name);
+            }
+            uploadHandler.accept(new UploadSelection(
+                    selectedFile, documentTitle.getText(), documentSource.getText()));
+        });
+        indexButton.setOnAction(event -> {
+            DocumentSummary selected = documents.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                indexHandler.accept(selected);
+            }
+        });
+        refreshDocumentsButton.setOnAction(event -> refreshHandler.run());
+    }
+
+    public void showDocuments(List<DocumentSummary> storedDocuments) {
+        documents.getItems().setAll(storedDocuments);
+    }
+
+    public void setLibraryBusy(boolean busy) {
+        uploadButton.setDisable(busy);
+        refreshDocumentsButton.setDisable(busy);
+        documents.setDisable(busy);
+        indexButton.setDisable(busy || documents.getSelectionModel().getSelectedItem() == null);
+    }
+
+    public void showLibraryMessage(String message) {
+        libraryMessage.setText(message);
+    }
+
+    public record UploadSelection(Path file, String title, String source) {
     }
 
     public void setAskLoading(boolean loading) {

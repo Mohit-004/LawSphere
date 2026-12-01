@@ -3,13 +3,18 @@ package in.lawsphere.desktop.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 public final class LocalAiClient {
     private static final URI DEFAULT_BASE_URI = URI.create("http://127.0.0.1:8000");
@@ -61,6 +66,88 @@ public final class LocalAiClient {
             throw new AiServiceException("Interrupted while waiting for the local answer", exception);
         } catch (IOException exception) {
             throw new AiServiceException("Could not read an answer from the local AI service", exception);
+        }
+    }
+
+    public DocumentListResponse listDocuments() {
+        return get("/api/v1/documents", DocumentListResponse.class);
+    }
+
+    public DocumentIngestResponse uploadDocument(Path file, String title, String source) {
+        String boundary = "LawSphere-" + UUID.randomUUID();
+        if (title != null && title.length() > 250) {
+            throw new AiServiceException("Document titles are limited to 250 characters.");
+        }
+        if (source != null && source.length() > 2000) {
+            throw new AiServiceException("Source references are limited to 2,000 characters.");
+        }
+        try {
+            long fileSize = Files.size(file);
+            if (fileSize > 20L * 1024 * 1024) {
+                throw new AiServiceException("PDF and DOCX uploads are limited to 20 MB.");
+            }
+            String filename = file.getFileName().toString()
+                    .replace("\"", "")
+                    .replace("\r", "")
+                    .replace("\n", "");
+            String contentType = filename.toLowerCase().endsWith(".pdf")
+                    ? "application/pdf"
+                    : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            if (title != null && !title.isBlank()) {
+                writeField(body, boundary, "title", title.trim());
+            }
+            if (source != null && !source.isBlank()) {
+                writeField(body, boundary, "source", source.trim());
+            }
+            body.write(("--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
+                    + "Content-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            body.write(Files.readAllBytes(file));
+            body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+            HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/api/v1/documents/upload"))
+                    .timeout(Duration.ofMinutes(10))
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+                    .build();
+            return send(request, DocumentIngestResponse.class);
+        } catch (IOException exception) {
+            throw new AiServiceException("Could not read the selected document", exception);
+        }
+    }
+
+    public DocumentIndexResponse indexDocument(String documentId) {
+        HttpRequest request = HttpRequest.newBuilder(
+                        baseUri.resolve("/api/v1/documents/" + documentId + "/index"))
+                .timeout(Duration.ofMinutes(10))
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        return send(request, DocumentIndexResponse.class);
+    }
+
+    private void writeField(ByteArrayOutputStream body, String boundary, String name, String value)
+            throws IOException {
+        body.write(("--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"" + name + "\"\r\n\r\n"
+                + value + "\r\n").getBytes(StandardCharsets.UTF_8));
+    }
+
+    private <T> T send(HttpRequest request, Class<T> responseType) {
+        try {
+            HttpResponse<String> response = httpClient.send(
+                    request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new AiServiceException("Local AI service returned HTTP " + response.statusCode()
+                        + ": " + response.body());
+            }
+            return objectMapper.readValue(response.body(), responseType);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AiServiceException("Interrupted while contacting the local AI service", exception);
+        } catch (IOException exception) {
+            throw new AiServiceException("Could not read a response from the local AI service", exception);
         }
     }
 
