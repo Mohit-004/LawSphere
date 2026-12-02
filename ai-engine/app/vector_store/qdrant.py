@@ -142,6 +142,33 @@ def search_chunks(
         raise VectorStoreError("Could not search local Qdrant vectors.") from exception
 
 
+def delete_document_vectors(document_id: str) -> None:
+    """Remove a document's chunk points from every LawSphere model collection."""
+    prefix = re.sub(
+        r"[^a-zA-Z0-9_-]+", "_", settings.vector_collection_prefix
+    ).strip("_")
+    collection_prefix = f"{prefix}_"
+    try:
+        client = _get_client()
+        for collection in client.get_collections().collections:
+            if not collection.name.startswith(collection_prefix):
+                continue
+            client.delete(
+                collection_name=collection.name,
+                points_selector=models.FilterSelector(
+                    filter=models.Filter(
+                        must=[models.FieldCondition(
+                            key="document_id",
+                            match=models.MatchValue(value=document_id),
+                        )]
+                    )
+                ),
+                wait=True,
+            )
+    except Exception as exception:
+        raise VectorStoreError("Could not remove document vectors from local Qdrant storage.") from exception
+
+
 def close_vector_store() -> None:
     global _client
     with _client_lock:

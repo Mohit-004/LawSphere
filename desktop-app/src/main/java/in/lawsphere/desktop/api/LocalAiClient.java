@@ -167,6 +167,16 @@ public final class LocalAiClient {
         return send(request, DocumentIndexResponse.class);
     }
 
+    public DocumentDeleteResponse deleteDocument(String documentId) {
+        HttpRequest request = HttpRequest.newBuilder(
+                        baseUri.resolve("/api/v1/documents/" + documentId))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
+                .DELETE()
+                .build();
+        return send(request, DocumentDeleteResponse.class);
+    }
+
     private void writeField(ByteArrayOutputStream body, String boundary, String name, String value)
             throws IOException {
         body.write(("--" + boundary + "\r\n"

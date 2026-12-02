@@ -2,6 +2,7 @@ package in.lawsphere.desktop.ui;
 
 import in.lawsphere.desktop.api.AskResponse;
 import in.lawsphere.desktop.api.DocumentIndexResponse;
+import in.lawsphere.desktop.api.DocumentDeleteResponse;
 import in.lawsphere.desktop.api.DocumentIngestResponse;
 import in.lawsphere.desktop.api.DocumentListResponse;
 import in.lawsphere.desktop.api.DocumentSummary;
@@ -29,7 +30,11 @@ public final class DashboardController {
         view.setRefreshHandler(this::refresh);
         view.setAskHandler(this::ask);
         view.setLibraryHandlers(
-                this::uploadDocument, this::ingestText, this::indexDocument, this::refreshDocuments);
+                this::uploadDocument,
+                this::ingestText,
+                this::indexDocument,
+                this::deleteDocument,
+                this::refreshDocuments);
         refresh();
         refreshDocuments();
     }
@@ -161,6 +166,33 @@ public final class DashboardController {
             view.setLibraryBusy(false);
         });
         startTask(task, "lawsphere-text-ingestion");
+    }
+
+    private void deleteDocument(DocumentSummary document) {
+        view.setLibraryBusy(true);
+        view.showLibraryMessage("Removing “" + document.title() + "” and its local index…");
+        Task<DocumentDeleteResponse> task = new Task<>() {
+            @Override
+            protected DocumentDeleteResponse call() {
+                processManager.startIfNeeded();
+                return client.deleteDocument(document.id());
+            }
+        };
+        task.setOnSucceeded(event -> {
+            DocumentDeleteResponse result = task.getValue();
+            view.showLibraryMessage(result.originalFileDeleted()
+                    ? "Deleted “" + document.title() + "” and removed its stored data."
+                    : "Deleted “" + document.title()
+                            + "” from the library, but could not remove its original file.");
+            view.setLibraryBusy(false);
+            refreshDocuments();
+        });
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            view.showLibraryMessage(failure == null ? "Document deletion failed." : failure.getMessage());
+            view.setLibraryBusy(false);
+        });
+        startTask(task, "lawsphere-document-delete");
     }
 
     private void refreshDocuments() {

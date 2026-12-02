@@ -6,7 +6,9 @@ import in.lawsphere.desktop.api.ModelList;
 import in.lawsphere.desktop.api.SystemStatus;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.FileChooser;
 import javafx.scene.control.Label;
@@ -51,6 +53,7 @@ public final class DashboardView extends BorderPane {
     private final Button ingestTextButton = new Button("Store text and create chunks");
     private final Button refreshDocumentsButton = new Button("Refresh library");
     private final Button indexButton = new Button("Index selected document");
+    private final Button deleteButton = new Button("Delete selected document");
     private Path selectedFile;
 
     public DashboardView() {
@@ -94,13 +97,17 @@ public final class DashboardView extends BorderPane {
             }
         });
         documents.getSelectionModel().selectedItemProperty().addListener(
-                (observable, previous, selected) -> indexButton.setDisable(selected == null));
+                (observable, previous, selected) -> {
+                    indexButton.setDisable(selected == null);
+                    deleteButton.setDisable(selected == null);
+                });
         indexButton.setDisable(true);
+        deleteButton.setDisable(true);
         libraryMessage.getStyleClass().add("summary");
         libraryMessage.setWrapText(true);
         VBox content = new VBox(12, heading, note, ingestTabs, libraryMessage,
                 new Label("Stored documents"), documents,
-                new HBox(10, refreshDocumentsButton, indexButton));
+                new HBox(10, refreshDocumentsButton, indexButton, deleteButton));
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(documents, Priority.ALWAYS);
         return content;
@@ -113,6 +120,7 @@ public final class DashboardView extends BorderPane {
         uploadButton.getStyleClass().add("secondary-button");
         refreshDocumentsButton.getStyleClass().add("secondary-button");
         indexButton.getStyleClass().add("secondary-button");
+        deleteButton.getStyleClass().add("secondary-button");
         VBox content = new VBox(10, documentTitle, documentSource, selectedFileLabel, uploadButton);
         content.setPadding(new Insets(12));
         return content;
@@ -265,6 +273,7 @@ public final class DashboardView extends BorderPane {
             Consumer<UploadSelection> uploadHandler,
             Consumer<TextIngestSelection> textHandler,
             Consumer<DocumentSummary> indexHandler,
+            Consumer<DocumentSummary> deleteHandler,
             Runnable refreshHandler) {
         uploadButton.setOnAction(event -> {
             FileChooser chooser = new FileChooser();
@@ -293,6 +302,26 @@ public final class DashboardView extends BorderPane {
                 indexHandler.accept(selected);
             }
         });
+        deleteButton.setOnAction(event -> {
+            DocumentSummary selected = documents.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                return;
+            }
+            Alert confirmation = new Alert(
+                    Alert.AlertType.CONFIRMATION,
+                    "Delete “" + selected.title()
+                            + "” and remove its stored original, chunks, and vectors?",
+                    ButtonType.CANCEL,
+                    ButtonType.OK);
+            confirmation.setTitle("Delete local document");
+            confirmation.setHeaderText("This removes the document from LawSphere.");
+            if (getScene() != null) {
+                confirmation.initOwner(getScene().getWindow());
+            }
+            if (confirmation.showAndWait().filter(ButtonType.OK::equals).isPresent()) {
+                deleteHandler.accept(selected);
+            }
+        });
         refreshDocumentsButton.setOnAction(event -> refreshHandler.run());
     }
 
@@ -313,6 +342,7 @@ public final class DashboardView extends BorderPane {
         refreshDocumentsButton.setDisable(busy);
         documents.setDisable(busy);
         indexButton.setDisable(busy || documents.getSelectionModel().getSelectedItem() == null);
+        deleteButton.setDisable(busy || documents.getSelectionModel().getSelectedItem() == null);
     }
 
     public void showLibraryMessage(String message) {

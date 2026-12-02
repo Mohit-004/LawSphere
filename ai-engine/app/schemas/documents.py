@@ -46,6 +46,12 @@ class DocumentIndexResponse(BaseModel):
     status: Literal["indexed"]
 
 
+class DocumentDeleteResponse(BaseModel):
+    document_id: str
+    status: Literal["deleted"]
+    original_file_deleted: bool
+
+
 class SemanticSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=5, ge=1, le=20)

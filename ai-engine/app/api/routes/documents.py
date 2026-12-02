@@ -20,8 +20,14 @@ from app.document_processing.extractors import (
 )
 from app.embeddings.ollama import EmbeddingError, OllamaEmbeddingProvider
 from app.models.ollama_chat import ChatGenerationError, OllamaChatProvider
-from app.vector_store.qdrant import VectorStoreError, index_document_chunks, search_chunks
+from app.vector_store.qdrant import (
+    VectorStoreError,
+    delete_document_vectors,
+    index_document_chunks,
+    search_chunks,
+)
 from app.schemas.documents import (
+    DocumentDeleteResponse,
     DocumentIndexResponse,
     DocumentIngestResponse,
     DocumentListResponse,
@@ -195,6 +201,54 @@ def list_documents(
             )
             for document in documents
         ]
+    )
+
+
+@router.delete("/{document_id}", response_model=DocumentDeleteResponse)
+def delete_document(
+    document_id: str,
+    session: Session = Depends(get_database_session),
+) -> DocumentDeleteResponse:
+    """Delete local document metadata, vectors, chunks, and stored original."""
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document was not found.")
+
+    stored_path = Path(document.stored_path) if document.stored_path else None
+    try:
+        delete_document_vectors(document_id)
+    except VectorStoreError as exception:
+        raise HTTPException(status_code=500, detail=str(exception)) from exception
+
+    try:
+        session.delete(document)
+        session.commit()
+    except SQLAlchemyError as exception:
+        session.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not delete document metadata from the local database. The document can be re-indexed.",
+        ) from exception
+
+    original_file_deleted = False
+    if stored_path is None:
+        original_file_deleted = True
+    else:
+        document_directory = settings.database_path.parent.parent / "documents"
+        try:
+            if (
+                stored_path.is_absolute()
+                and stored_path.parent.resolve() == document_directory.resolve()
+            ):
+                stored_path.unlink(missing_ok=True)
+                original_file_deleted = not stored_path.exists()
+        except (OSError, RuntimeError, ValueError):
+            original_file_deleted = False
+
+    return DocumentDeleteResponse(
+        document_id=document_id,
+        status="deleted",
+        original_file_deleted=original_file_deleted,
     )
 
 
