@@ -49,6 +49,7 @@ class DocumentIndexResponse(BaseModel):
 class SemanticSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=5, ge=1, le=20)
+    document_id: str | None = Field(default=None, min_length=1, max_length=36)
 
     @field_validator("query")
     @classmethod
@@ -56,6 +57,15 @@ class SemanticSearchRequest(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("query must not be blank")
+        return value
+
+    @field_validator("document_id")
+    @classmethod
+    def document_id_must_not_be_blank(cls, value: str | None) -> str | None:
+        if value is not None:
+            value = value.strip()
+            if not value:
+                raise ValueError("document_id must not be blank")
         return value
 
 

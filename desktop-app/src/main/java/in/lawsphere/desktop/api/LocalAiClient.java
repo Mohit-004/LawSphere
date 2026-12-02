@@ -46,13 +46,21 @@ public final class LocalAiClient {
     }
 
     public AskResponse ask(String question, int limit) {
+        return ask(question, limit, null);
+    }
+
+    public AskResponse ask(String question, int limit, String documentId) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("query", question);
+        payload.put("limit", limit);
+        if (documentId != null && !documentId.isBlank()) {
+            payload.put("document_id", documentId);
+        }
         HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/api/v1/search/ask"))
                 .timeout(Duration.ofMinutes(4))
                 .header("Accept", "application/json")
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(serialize(Map.of(
-                        "query", question,
-                        "limit", limit))))
+                .POST(HttpRequest.BodyPublishers.ofString(serialize(payload)))
                 .build();
         try {
             HttpResponse<String> response = httpClient.send(

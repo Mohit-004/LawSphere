@@ -34,7 +34,8 @@ public final class DashboardController {
         refreshDocuments();
     }
 
-    private void ask(String question) {
+    private void ask(DashboardView.AskSelection selection) {
+        String question = selection.question();
         if (question == null || question.isBlank()) {
             view.showAskError("Enter a question to search your indexed sources.");
             return;
@@ -44,7 +45,7 @@ public final class DashboardController {
             @Override
             protected AskResponse call() {
                 processManager.startIfNeeded();
-                return client.ask(question.trim(), 5);
+                return client.ask(question.trim(), 5, selection.documentId());
             }
         };
         task.setOnSucceeded(event -> {

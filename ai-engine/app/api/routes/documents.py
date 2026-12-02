@@ -237,7 +237,11 @@ def semantic_search(request: SemanticSearchRequest) -> SemanticSearchResponse:
     """Find semantically similar indexed chunks and return citation metadata."""
     try:
         embedding = OllamaEmbeddingProvider().embed_texts([request.query])[0]
-        hits = search_chunks(embedding, request.limit)
+        hits = search_chunks(
+            embedding,
+            request.limit,
+            document_id=request.document_id,
+        )
     except EmbeddingError as exception:
         raise HTTPException(status_code=503, detail=str(exception)) from exception
     except VectorStoreError as exception:

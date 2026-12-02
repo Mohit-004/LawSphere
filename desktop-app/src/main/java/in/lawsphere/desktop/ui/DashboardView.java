@@ -7,6 +7,7 @@ import in.lawsphere.desktop.api.SystemStatus;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.FileChooser;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -18,10 +19,11 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 
-import java.util.function.Consumer;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class DashboardView extends BorderPane {
     private final Label apiValue = new Label("Starting…");
@@ -36,6 +38,7 @@ public final class DashboardView extends BorderPane {
     private final TextArea answer = new TextArea();
     private final ListView<String> citations = new ListView<>();
     private final Label askError = new Label();
+    private final ComboBox<DocumentSummary> askSourceScope = new ComboBox<>();
     private final TextField documentTitle = new TextField();
     private final TextField documentSource = new TextField();
     private final Label selectedFileLabel = new Label("No file selected");
@@ -133,6 +136,32 @@ public final class DashboardView extends BorderPane {
         heading.getStyleClass().add("section-heading");
         Label note = new Label("Answers use local Ollama models and include the retrieved source passages.");
         note.getStyleClass().add("subtitle");
+        askSourceScope.setPromptText("All indexed sources");
+        askSourceScope.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(DocumentSummary document) {
+                return document == null ? "" : formatScope(document);
+            }
+
+            @Override
+            public DocumentSummary fromString(String value) {
+                return null;
+            }
+        });
+        askSourceScope.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(DocumentSummary item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : formatScope(item));
+            }
+        });
+        askSourceScope.setButtonCell(new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(DocumentSummary item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "All indexed sources" : formatScope(item));
+            }
+        });
         question.setPromptText("Ask a question about your indexed legal materials");
         askButton.getStyleClass().add("secondary-button");
         answer.setEditable(false);
@@ -143,7 +172,8 @@ public final class DashboardView extends BorderPane {
         VBox.setVgrow(citations, Priority.ALWAYS);
         askError.getStyleClass().add("error-message");
         askError.setWrapText(true);
-        VBox content = new VBox(12, heading, note, question, askButton, askError,
+        VBox content = new VBox(12, heading, note, new Label("Search within (optional)"),
+                askSourceScope, question, askButton, askError,
                 new Label("Answer"), answer, new Label("Retrieved sources"), citations);
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(answer, Priority.ALWAYS);
@@ -217,9 +247,18 @@ public final class DashboardView extends BorderPane {
         refreshButton.setOnAction(event -> handler.run());
     }
 
-    public void setAskHandler(Consumer<String> handler) {
-        askButton.setOnAction(event -> handler.accept(question.getText()));
-        question.setOnAction(event -> handler.accept(question.getText()));
+    public void setAskHandler(Consumer<AskSelection> handler) {
+        askButton.setOnAction(event -> handler.accept(currentAskSelection()));
+        question.setOnAction(event -> handler.accept(currentAskSelection()));
+    }
+
+    private AskSelection currentAskSelection() {
+        DocumentSummary scope = askSourceScope.getValue();
+        return new AskSelection(question.getText(), scope == null ? null : scope.id());
+    }
+
+    private String formatScope(DocumentSummary document) {
+        return document.title() + " (" + document.documentType().toUpperCase() + ")";
     }
 
     public void setLibraryHandlers(
@@ -259,6 +298,8 @@ public final class DashboardView extends BorderPane {
 
     public void showDocuments(List<DocumentSummary> storedDocuments) {
         documents.getItems().setAll(storedDocuments);
+        askSourceScope.getItems().setAll(storedDocuments);
+        askSourceScope.setValue(null);
     }
 
     public void setLibraryBusy(boolean busy) {
@@ -282,6 +323,9 @@ public final class DashboardView extends BorderPane {
     }
 
     public record TextIngestSelection(String title, String source, String content) {
+    }
+
+    public record AskSelection(String question, String documentId) {
     }
 
     public void clearPastedText() {

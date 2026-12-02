@@ -56,17 +56,18 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/documents/$documentId/index
 
 ### Search indexed chunks
 
-Send a question or search phrase to `POST /api/v1/search`. Results include ranked text excerpts, similarity scores, document titles, source references, and page/offset metadata for citations. Only indexed chunks are searched; an empty result list means no chunks are indexed yet for the configured embedding model. For example:
+Send a question or search phrase to `POST /api/v1/search`. Results include ranked text excerpts, similarity scores, document titles, source references, and page/offset metadata for citations. Include an optional `document_id` in the JSON body to limit retrieval to one source. Only indexed chunks are searched; an empty result list means no chunks are indexed yet for the configured embedding model. For example:
 
 ```powershell
 $body = @{ query = "What does the source say about bail?"; limit = 5 } | ConvertTo-Json
+# Optionally add document_id = $documentId to restrict this search to one source.
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/search" `
     -Method Post -ContentType "application/json" -Body $body
 ```
 
 ### Ask from indexed sources
 
-Pull the default local chat model with `ollama pull llama3.2` (or set `LAWSPHERE_CHAT_MODEL` to another installed Ollama model). `POST /api/v1/search/ask` retrieves relevant indexed passages, sends the question and excerpts to Ollama's local chat API, and returns the answer with the retrieved passages in `sources`. The prompt asks the model to cite source markers such as `[S1]`, avoid unsupported claims, and say when the indexed material is insufficient. Review generated answers against the returned excerpts; this endpoint is research assistance, not legal advice. Chat uses Ollama's local `/api/chat` endpoint ([Ollama chat API](https://docs.ollama.com/api/chat)).
+Pull the default local chat model with `ollama pull llama3.2` (or set `LAWSPHERE_CHAT_MODEL` to another installed Ollama model). `POST /api/v1/search/ask` retrieves relevant indexed passages, sends the question and excerpts to Ollama's local chat API, and returns the answer with the retrieved passages in `sources`. Include the optional `document_id` field to restrict an answer to one source. The prompt asks the model to cite source markers such as `[S1]`, avoid unsupported claims, and say when the indexed material is insufficient. Review generated answers against the returned excerpts; this endpoint is research assistance, not legal advice. Chat uses Ollama's local `/api/chat` endpoint ([Ollama chat API](https://docs.ollama.com/api/chat)).
 
 ```powershell
 $body = @{ query = "What do the indexed materials say about bail?"; limit = 5 } | ConvertTo-Json
@@ -76,7 +77,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/search/ask" `
 
 ### JavaFX desktop shell
 
-Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX files or paste plain text, inspect stored documents, and index their chunks. The **Ask** tab sends questions to the local grounded-answer endpoint and displays the answer with retrieved source excerpts. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
+Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX files or paste plain text, inspect stored documents, and index their chunks. The **Ask** tab sends questions to the local grounded-answer endpoint, optionally scoped to a selected document, and displays the answer with retrieved source excerpts. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
 
 ```powershell
 .\scripts\setup-python.ps1
@@ -120,6 +121,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 1: ask from indexed sources and inspect retrieved citations
 - [x] Desktop UI slice 2: PDF/DOCX upload, library listing, and document indexing
 - [x] Desktop UI slice 3: paste and ingest plain text sources
+- [x] Desktop UI slice 4: scope semantic search and answers to one document
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 

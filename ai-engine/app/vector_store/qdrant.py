@@ -111,6 +111,7 @@ def search_chunks(
     embedding: list[float],
     limit: int,
     model_name: str | None = None,
+    document_id: str | None = None,
 ) -> list[VectorSearchHit]:
     """Search the configured model collection and return ranked payloads."""
     collection_name = get_embedding_collection_name(model_name)
@@ -118,9 +119,18 @@ def search_chunks(
         client = _get_client()
         if not client.collection_exists(collection_name):
             return []
+        query_filter = None
+        if document_id is not None:
+            query_filter = models.Filter(
+                must=[models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id),
+                )]
+            )
         response = client.query_points(
             collection_name=collection_name,
             query=embedding,
+            query_filter=query_filter,
             limit=limit,
             with_payload=True,
         )
