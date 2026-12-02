@@ -40,6 +40,9 @@ public final class DashboardView extends BorderPane {
     private final TextArea answer = new TextArea();
     private final ListView<String> citations = new ListView<>();
     private final Label askError = new Label();
+    private final Label citationWarning = new Label();
+    private final Label citationNote = new Label(
+            "Citation checks only validate marker numbers; verify the answer against the source passages.");
     private final ComboBox<DocumentSummary> askSourceScope = new ComboBox<>();
     private final TextField documentTitle = new TextField();
     private final TextField documentSource = new TextField();
@@ -180,9 +183,14 @@ public final class DashboardView extends BorderPane {
         VBox.setVgrow(citations, Priority.ALWAYS);
         askError.getStyleClass().add("error-message");
         askError.setWrapText(true);
+        citationWarning.getStyleClass().add("summary");
+        citationWarning.setWrapText(true);
+        citationNote.getStyleClass().add("subtitle");
+        citationNote.setWrapText(true);
         VBox content = new VBox(12, heading, note, new Label("Search within (optional)"),
                 askSourceScope, question, askButton, askError,
-                new Label("Answer"), answer, new Label("Retrieved sources"), citations);
+                new Label("Answer"), answer, citationWarning, citationNote,
+                new Label("Retrieved sources"), citations);
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(answer, Priority.ALWAYS);
         VBox.setVgrow(citations, Priority.ALWAYS);
@@ -370,11 +378,15 @@ public final class DashboardView extends BorderPane {
         askButton.setText(loading ? "Searching and generating…" : "Ask local sources");
         if (loading) {
             askError.setText("");
+            citationWarning.setText("");
         }
     }
 
     public void showAnswer(AskResponse response) {
         answer.setText(response.answer());
+        citationWarning.setText(response.citationWarnings().isEmpty()
+                ? ""
+                : String.join(System.lineSeparator(), response.citationWarnings()));
         citations.getItems().setAll(java.util.stream.IntStream.range(0, response.sources().size())
                 .mapToObj(index -> formatCitation(index + 1, response.sources().get(index)))
                 .toList());

@@ -7,5 +7,6 @@ public record AskResponse(
         String answer,
         String chatModel,
         String embeddingModel,
-        List<SourceCitation> sources) {
+        List<SourceCitation> sources,
+        List<String> citationWarnings) {
 }

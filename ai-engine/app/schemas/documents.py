@@ -105,3 +105,4 @@ class AskResponse(BaseModel):
     chat_model: str
     embedding_model: str
     sources: list[SearchResult]
+    citation_warnings: list[str] = Field(default_factory=list)

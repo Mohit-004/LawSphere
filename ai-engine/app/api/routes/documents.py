@@ -20,6 +20,7 @@ from app.document_processing.extractors import (
 )
 from app.embeddings.ollama import EmbeddingError, OllamaEmbeddingProvider
 from app.models.ollama_chat import ChatGenerationError, OllamaChatProvider
+from app.models.answer_quality import check_citation_markers
 from app.vector_store.qdrant import (
     VectorStoreError,
     delete_document_vectors,
@@ -354,4 +355,5 @@ def ask_with_sources(request: AskRequest) -> AskResponse:
         chat_model=settings.chat_model,
         embedding_model=settings.embedding_model,
         sources=search_response.results,
+        citation_warnings=check_citation_markers(answer, len(search_response.results)),
     )

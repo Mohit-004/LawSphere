@@ -67,7 +67,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/search" `
 
 ### Ask from indexed sources
 
-Pull the default local chat model with `ollama pull llama3.2` (or set `LAWSPHERE_CHAT_MODEL` to another installed Ollama model). `POST /api/v1/search/ask` retrieves relevant indexed passages, sends the question and excerpts to Ollama's local chat API, and returns the answer with the retrieved passages in `sources`. Include the optional `document_id` field to restrict an answer to one source. The prompt asks the model to cite source markers such as `[S1]`, avoid unsupported claims, and say when the indexed material is insufficient. Review generated answers against the returned excerpts; this endpoint is research assistance, not legal advice. Chat uses Ollama's local `/api/chat` endpoint ([Ollama chat API](https://docs.ollama.com/api/chat)).
+Pull the default local chat model with `ollama pull llama3.2` (or set `LAWSPHERE_CHAT_MODEL` to another installed Ollama model). `POST /api/v1/search/ask` retrieves relevant indexed passages, sends the question and excerpts to Ollama's local chat API, and returns the answer with the retrieved passages in `sources`. Include the optional `document_id` field to restrict an answer to one source. The prompt asks the model to cite source markers such as `[S1]`, avoid unsupported claims, and say when the indexed material is insufficient. The API warns when markers are missing or point outside the returned source list. This check does not assess whether factual claims are actually supported, so review answers against the excerpts; this is research assistance, not legal advice. Chat uses Ollama's local `/api/chat` endpoint ([Ollama chat API](https://docs.ollama.com/api/chat)).
 
 ```powershell
 $body = @{ query = "What do the indexed materials say about bail?"; limit = 5 } | ConvertTo-Json
@@ -117,6 +117,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Phase 2, slice 4: semantic search with ranked chunk and citation metadata
 - [x] Phase 2, slice 5: local grounded answer generation with returned source excerpts
 - [x] Phase 2, slice 6: optional local OCR fallback for scanned PDF pages
+- [x] Phase 2, slice 7: missing and out-of-range answer citation marker warnings
 - [ ] Phase 2: answer quality evaluation
 - [x] Desktop UI slice 1: ask from indexed sources and inspect retrieved citations
 - [x] Desktop UI slice 2: PDF/DOCX upload, library listing, and document indexing
