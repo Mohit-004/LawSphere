@@ -50,7 +50,19 @@ def get_system_status() -> SystemStatus:
 def list_local_models() -> ModelList:
     """List models already installed in the local Ollama runtime."""
     ollama = get_ollama_status()
+    installed_models = set(ollama.models)
+
+    def is_installed(configured_name: str) -> bool:
+        return (
+            configured_name in installed_models
+            or (":" not in configured_name and f"{configured_name}:latest" in installed_models)
+        )
+
     return ModelList(
         ollama="available" if ollama.available else "unavailable",
         models=ollama.models,
+        embedding_model=settings.embedding_model,
+        chat_model=settings.chat_model,
+        embedding_model_installed=ollama.available and is_installed(settings.embedding_model),
+        chat_model_installed=ollama.available and is_installed(settings.chat_model),
     )

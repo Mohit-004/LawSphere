@@ -8,6 +8,8 @@ The current implementation establishes the local Python API boundary, SQLite met
 
 ### Run the API
 
+The model listing endpoint reports whether the configured embedding and chat models are installed. The desktop overview shows an `ollama pull` command when a required model is missing.
+
 From `ai-engine/`, create and activate a virtual environment, then install the pinned dependencies:
 
 ```powershell
@@ -125,6 +127,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 4: scope semantic search and answers to one document
 - [x] Desktop UI slice 5: confirm and delete a document with its local vectors
 - [x] Desktop UI slice 6: export a grounded answer and source excerpts as Markdown
+- [x] Desktop UI slice 7: show configured Ollama model readiness and install commands
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 

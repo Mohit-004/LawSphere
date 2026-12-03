@@ -18,3 +18,7 @@ class SystemStatus(BaseModel):
 class ModelList(BaseModel):
     ollama: Literal["available", "unavailable"]
     models: list[str]
+    embedding_model: str
+    chat_model: str
+    embedding_model_installed: bool
+    chat_model_installed: bool

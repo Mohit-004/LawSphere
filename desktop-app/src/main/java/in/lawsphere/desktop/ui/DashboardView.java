@@ -224,6 +224,7 @@ public final class DashboardView extends BorderPane {
         Label heading = new Label("System overview");
         heading.getStyleClass().add("section-heading");
         summary.getStyleClass().add("summary");
+        summary.setWrapText(true);
 
         HBox cards = new HBox(14,
                 createStatusCard("AI service", apiValue),
@@ -456,9 +457,21 @@ public final class DashboardView extends BorderPane {
         apiValue.setText(status.status().toUpperCase());
         sqliteValue.setText(status.sqlite().toUpperCase());
         ollamaValue.setText(modelList.ollama().toUpperCase());
-        summary.setText(modelList.models().isEmpty()
-                ? "Service is ready. No Ollama models are currently installed."
-                : "Service is ready with " + modelList.models().size() + " local model(s).");
+        String runtimeMessage = "available".equals(modelList.ollama())
+                ? "Ollama is ready with " + modelList.models().size() + " installed model(s)."
+                : "Ollama is unavailable. Start the local Ollama runtime to use model features.";
+        String embeddingMessage = !"available".equals(modelList.ollama())
+                ? "Embedding model status unavailable: " + modelList.embeddingModel()
+                : modelList.embeddingModelInstalled()
+                        ? "Embedding model ready: " + modelList.embeddingModel()
+                        : "Embedding model missing: run ollama pull " + modelList.embeddingModel();
+        String chatMessage = !"available".equals(modelList.ollama())
+                ? "Chat model status unavailable: " + modelList.chatModel()
+                : modelList.chatModelInstalled()
+                        ? "Chat model ready: " + modelList.chatModel()
+                        : "Chat model missing: run ollama pull " + modelList.chatModel();
+        summary.setText(runtimeMessage + System.lineSeparator()
+                + embeddingMessage + System.lineSeparator() + chatMessage);
         models.getItems().setAll(modelList.models());
         error.setText("");
     }
