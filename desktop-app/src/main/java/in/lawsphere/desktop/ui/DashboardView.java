@@ -43,6 +43,8 @@ public final class DashboardView extends BorderPane {
     private final Label citationWarning = new Label();
     private final Label citationNote = new Label(
             "Citation checks only validate marker numbers; verify the answer against the source passages.");
+    private final Label exportStatus = new Label();
+    private final Button exportButton = new Button("Save answer as Markdown");
     private final ComboBox<DocumentSummary> askSourceScope = new ComboBox<>();
     private final TextField documentTitle = new TextField();
     private final TextField documentSource = new TextField();
@@ -58,6 +60,7 @@ public final class DashboardView extends BorderPane {
     private final Button indexButton = new Button("Index selected document");
     private final Button deleteButton = new Button("Delete selected document");
     private Path selectedFile;
+    private AskResponse latestResponse;
 
     public DashboardView() {
         getStyleClass().add("app-root");
@@ -187,10 +190,14 @@ public final class DashboardView extends BorderPane {
         citationWarning.setWrapText(true);
         citationNote.getStyleClass().add("subtitle");
         citationNote.setWrapText(true);
+        exportStatus.getStyleClass().add("summary");
+        exportStatus.setWrapText(true);
+        exportButton.getStyleClass().add("secondary-button");
+        exportButton.setDisable(true);
         VBox content = new VBox(12, heading, note, new Label("Search within (optional)"),
                 askSourceScope, question, askButton, askError,
                 new Label("Answer"), answer, citationWarning, citationNote,
-                new Label("Retrieved sources"), citations);
+                new Label("Retrieved sources"), citations, exportButton, exportStatus);
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(answer, Priority.ALWAYS);
         VBox.setVgrow(citations, Priority.ALWAYS);
@@ -266,6 +273,23 @@ public final class DashboardView extends BorderPane {
     public void setAskHandler(Consumer<AskSelection> handler) {
         askButton.setOnAction(event -> handler.accept(currentAskSelection()));
         question.setOnAction(event -> handler.accept(currentAskSelection()));
+    }
+
+    public void setExportHandler(Consumer<ExportSelection> handler) {
+        exportButton.setOnAction(event -> {
+            if (latestResponse == null) {
+                return;
+            }
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save grounded answer");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "Markdown file", "*.md"));
+            chooser.setInitialFileName("lawsphere-answer.md");
+            var file = chooser.showSaveDialog(getScene() == null ? null : getScene().getWindow());
+            if (file != null) {
+                handler.accept(new ExportSelection(file.toPath(), latestResponse));
+            }
+        });
     }
 
     private AskSelection currentAskSelection() {
@@ -366,6 +390,9 @@ public final class DashboardView extends BorderPane {
     public record AskSelection(String question, String documentId) {
     }
 
+    public record ExportSelection(Path file, AskResponse response) {
+    }
+
     public void clearPastedText() {
         pastedTextTitle.clear();
         pastedTextSource.clear();
@@ -377,12 +404,19 @@ public final class DashboardView extends BorderPane {
         question.setDisable(loading);
         askButton.setText(loading ? "Searching and generating…" : "Ask local sources");
         if (loading) {
+            latestResponse = null;
+            exportButton.setDisable(true);
+            exportStatus.setText("");
+            answer.clear();
+            citations.getItems().clear();
             askError.setText("");
             citationWarning.setText("");
         }
     }
 
     public void showAnswer(AskResponse response) {
+        latestResponse = response;
+        exportButton.setDisable(false);
         answer.setText(response.answer());
         citationWarning.setText(response.citationWarnings().isEmpty()
                 ? ""
@@ -403,6 +437,10 @@ public final class DashboardView extends BorderPane {
 
     public void showAskError(String message) {
         askError.setText(message);
+    }
+
+    public void showExportStatus(String message) {
+        exportStatus.setText(message);
     }
 
     public void setLoading(boolean loading) {

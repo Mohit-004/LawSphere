@@ -12,6 +12,10 @@ import in.lawsphere.desktop.api.SystemStatus;
 import in.lawsphere.desktop.service.AiEngineProcessManager;
 import javafx.concurrent.Task;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 public final class DashboardController {
     private final DashboardView view;
     private final LocalAiClient client;
@@ -29,6 +33,7 @@ public final class DashboardController {
     public void initialize() {
         view.setRefreshHandler(this::refresh);
         view.setAskHandler(this::ask);
+        view.setExportHandler(this::exportAnswer);
         view.setLibraryHandlers(
                 this::uploadDocument,
                 this::ingestText,
@@ -65,6 +70,52 @@ public final class DashboardController {
         Thread worker = new Thread(task, "lawsphere-local-answer");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    private void exportAnswer(DashboardView.ExportSelection selection) {
+        try {
+            Files.writeString(
+                    selection.file(),
+                    buildMarkdownReport(selection.response()),
+                    StandardCharsets.UTF_8);
+            view.showExportStatus("Saved answer and source excerpts to " + selection.file());
+        } catch (IOException exception) {
+            view.showExportStatus("Could not save the answer: " + exception.getMessage());
+        }
+    }
+
+    private String buildMarkdownReport(AskResponse response) {
+        StringBuilder report = new StringBuilder();
+        report.append("# LawSphere research answer\n\n")
+                .append("**Question:** ").append(response.query()).append("\n\n")
+                .append("**Chat model:** ").append(response.chatModel()).append("  \n")
+                .append("**Embedding model:** ").append(response.embeddingModel()).append("\n\n")
+                .append("## Answer\n\n").append(response.answer()).append("\n\n");
+
+        if (!response.citationWarnings().isEmpty()) {
+            report.append("## Citation warnings\n\n");
+            for (String warning : response.citationWarnings()) {
+                report.append("- ").append(warning).append("\n");
+            }
+            report.append("\n");
+        }
+
+        report.append("## Retrieved source excerpts\n\n");
+        for (int index = 0; index < response.sources().size(); index++) {
+            var source = response.sources().get(index);
+            report.append("### [S").append(index + 1).append("] ").append(source.title()).append("\n\n");
+            if (source.source() != null && !source.source().isBlank()) {
+                report.append("**Source:** ").append(source.source()).append("  \n");
+            }
+            if (source.pageNumber() != null) {
+                report.append("**Page:** ").append(source.pageNumber()).append("  \n");
+            }
+            report.append("**Text offsets:** ").append(source.startOffset())
+                    .append("–").append(source.endOffset()).append("\n\n");
+            report.append("> ").append(source.text().replace("\n", "\n> ")).append("\n\n");
+        }
+        report.append("---\n\nResearch assistance only. Review legal information against authoritative sources.");
+        return report.toString();
     }
 
     private void refresh() {
