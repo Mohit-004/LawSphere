@@ -1,4 +1,4 @@
-"""Text extraction for locally uploaded PDF and DOCX files."""
+"""Text extraction for locally uploaded PDF, DOCX, and UTF-8 TXT files."""
 
 from dataclasses import dataclass
 from io import BytesIO
@@ -129,4 +129,17 @@ def extract_docx(data: bytes) -> ExtractedDocument:
     text = normalize_text("\n\n".join(blocks))
     if not text:
         raise DocumentExtractionError("No readable text was found in this DOCX file.")
+    return ExtractedDocument(text=text)
+
+
+def extract_txt(data: bytes) -> ExtractedDocument:
+    """Decode a UTF-8 text file and normalize it for chunking."""
+    try:
+        text = normalize_text(data.decode("utf-8-sig"))
+    except UnicodeDecodeError as exception:
+        raise DocumentExtractionError(
+            "Text files must use UTF-8 encoding."
+        ) from exception
+    if not text:
+        raise DocumentExtractionError("The text file is empty or contains no readable text.")
     return ExtractedDocument(text=text)

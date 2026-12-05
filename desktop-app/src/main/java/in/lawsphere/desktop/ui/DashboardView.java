@@ -51,7 +51,7 @@ public final class DashboardView extends BorderPane {
     private final Label selectedFileLabel = new Label("No file selected");
     private final Label libraryMessage = new Label();
     private final ListView<DocumentSummary> documents = new ListView<>();
-    private final Button uploadButton = new Button("Upload PDF/DOCX");
+    private final Button uploadButton = new Button("Upload PDF/DOCX/TXT");
     private final TextField pastedTextTitle = new TextField();
     private final TextField pastedTextSource = new TextField();
     private final TextArea pastedTextContent = new TextArea();
@@ -87,7 +87,7 @@ public final class DashboardView extends BorderPane {
         Label note = new Label("Add a source, then index it before using the Ask tab.");
         note.getStyleClass().add("subtitle");
         TabPane ingestTabs = new TabPane();
-        Tab fileTab = new Tab("PDF / DOCX", createFileUploadPane());
+        Tab fileTab = new Tab("PDF / DOCX / TXT", createFileUploadPane());
         fileTab.setClosable(false);
         Tab textTab = new Tab("Paste text", createPastedTextPane());
         textTab.setClosable(false);
@@ -312,7 +312,7 @@ public final class DashboardView extends BorderPane {
             FileChooser chooser = new FileChooser();
             chooser.setTitle("Choose a legal document");
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                    "PDF and Word documents", "*.pdf", "*.docx"));
+                    "PDF, Word, and UTF-8 text documents", "*.pdf", "*.docx", "*.txt"));
             var file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
             if (file == null) {
                 return;

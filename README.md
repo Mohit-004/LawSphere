@@ -4,7 +4,7 @@ LawSphere is planned as an offline-first Indian legal research and document assi
 
 ## Current milestone: Phase 2 RAG foundation
 
-The current implementation establishes the local Python API boundary, SQLite metadata storage, local Ollama detection/model listing, a JavaFX status dashboard, Windows packaging scripts, and ingestion for plain text, PDF, and DOCX with offset-tracked chunks. Scanned PDF pages can use optional local Tesseract OCR. Stored chunks can be embedded and searched locally, and a first grounded answer endpoint returns its retrieved source passages alongside the answer.
+The current implementation establishes the local Python API boundary, SQLite metadata storage, local Ollama detection/model listing, a JavaFX status dashboard, Windows packaging scripts, and ingestion for pasted text plus PDF, DOCX, and TXT files with offset-tracked chunks. Scanned PDF pages can use optional local Tesseract OCR. Stored chunks can be embedded and searched locally, and a first grounded answer endpoint returns its retrieved source passages alongside the answer.
 
 ### Run the API
 
@@ -36,7 +36,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/documents/text" `
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/documents"
 ```
 
-PDF and DOCX files can be submitted as multipart uploads to `POST /api/v1/documents/upload` (20 MB maximum). The original file is saved under the local `documents/` data folder; extracted text and chunks go into SQLite. PDF chunk metadata includes its page number. Password-protected PDFs are rejected. Pages without embedded text use local Tesseract OCR when it is installed; PyMuPDF invokes Tesseract for OCR ([OCR API documentation](https://pymupdf.readthedocs.io/en/latest/page.html#Page.get_textpage_ocr)). Install Tesseract and the desired language data separately; the default language is English (`eng`). Set `LAWSPHERE_OCR_LANGUAGE` for another installed language, `LAWSPHERE_OCR_DPI` to adjust OCR resolution, and `LAWSPHERE_OCR_TESSDATA_PATH` if the language data directory is not auto-detected. Set `LAWSPHERE_OCR_ENABLED=false` to disable OCR. For a manual upload, use the interactive form at `http://127.0.0.1:8000/docs`, or run:
+PDF, DOCX, and UTF-8 TXT files can be submitted as multipart uploads to `POST /api/v1/documents/upload` (20 MB maximum). The original file is saved under the local `documents/` data folder; extracted text and chunks go into SQLite. Text files are decoded as UTF-8 (an optional UTF-8 BOM is accepted). PDF chunk metadata includes its page number. Password-protected PDFs are rejected. Pages without embedded text use local Tesseract OCR when it is installed; PyMuPDF invokes Tesseract for OCR ([OCR API documentation](https://pymupdf.readthedocs.io/en/latest/page.html#Page.get_textpage_ocr)). Install Tesseract and the desired language data separately; the default language is English (`eng`). Set `LAWSPHERE_OCR_LANGUAGE` for another installed language, `LAWSPHERE_OCR_DPI` to adjust OCR resolution, and `LAWSPHERE_OCR_TESSDATA_PATH` if the language data directory is not auto-detected. Set `LAWSPHERE_OCR_ENABLED=false` to disable OCR. For a manual upload, use the interactive form at `http://127.0.0.1:8000/docs`, or run:
 
 ```powershell
 curl.exe -F "file=@C:\path\to\document.pdf" `
@@ -79,7 +79,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/search/ask" `
 
 ### JavaFX desktop shell
 
-Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX files or paste plain text, inspect stored documents, index their chunks, or delete a document. Deletion asks for confirmation, removes local metadata and vectors, and deletes the stored original when accessible. The **Ask** tab sends questions to the local grounded-answer endpoint, optionally scoped to a selected document, and displays the answer with retrieved source excerpts. Save a completed answer and its citation excerpts as a Markdown report from the Ask tab. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
+Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX/TXT files or paste plain text, inspect stored documents, index their chunks, or delete a document. Deletion asks for confirmation, removes local metadata and vectors, and deletes the stored original when accessible. The **Ask** tab sends questions to the local grounded-answer endpoint, optionally scoped to a selected document, and displays the answer with retrieved source excerpts. Save a completed answer and its citation excerpts as a Markdown report from the Ask tab. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
 
 ```powershell
 .\scripts\setup-python.ps1
@@ -128,6 +128,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 5: confirm and delete a document with its local vectors
 - [x] Desktop UI slice 6: export a grounded answer and source excerpts as Markdown
 - [x] Desktop UI slice 7: show configured Ollama model readiness and install commands
+- [x] Desktop UI slice 8: upload UTF-8 TXT source files
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 

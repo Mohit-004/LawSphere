@@ -17,6 +17,7 @@ from app.document_processing.extractors import (
     DocumentExtractionError,
     extract_docx,
     extract_pdf,
+    extract_txt,
 )
 from app.embeddings.ollama import EmbeddingError, OllamaEmbeddingProvider
 from app.models.ollama_chat import ChatGenerationError, OllamaChatProvider
@@ -131,11 +132,11 @@ def upload_document(
     source: str | None = Form(default=None, max_length=2000),
     session: Session = Depends(get_database_session),
 ) -> DocumentIngestResponse:
-    """Extract and store text from a PDF or DOCX while keeping the original locally."""
+    """Extract and store PDF, DOCX, or UTF-8 TXT text with the original locally."""
     filename = Path(file.filename or "document").name
     extension = Path(filename).suffix.lower()
-    if extension not in {".pdf", ".docx"}:
-        raise HTTPException(status_code=415, detail="Only PDF and DOCX files are supported.")
+    if extension not in {".pdf", ".docx", ".txt"}:
+        raise HTTPException(status_code=415, detail="Only PDF, DOCX, and UTF-8 TXT files are supported.")
 
     data = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
@@ -146,8 +147,10 @@ def upload_document(
     try:
         if extension == ".pdf":
             extracted = extract_pdf(data)
-        else:
+        elif extension == ".docx":
             extracted = extract_docx(data)
+        else:
+            extracted = extract_txt(data)
     except DocumentExtractionError as exception:
         raise HTTPException(status_code=422, detail=str(exception)) from exception
     if len(extracted.text) > MAX_EXTRACTED_TEXT_CHARS:

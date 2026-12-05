@@ -93,7 +93,7 @@ public final class LocalAiClient {
         try {
             long fileSize = Files.size(file);
             if (fileSize > 20L * 1024 * 1024) {
-                throw new AiServiceException("PDF and DOCX uploads are limited to 20 MB.");
+                throw new AiServiceException("PDF, DOCX, and TXT uploads are limited to 20 MB.");
             }
             String filename = file.getFileName().toString()
                     .replace("\"", "")
@@ -101,7 +101,9 @@ public final class LocalAiClient {
                     .replace("\n", "");
             String contentType = filename.toLowerCase().endsWith(".pdf")
                     ? "application/pdf"
-                    : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                    : filename.toLowerCase().endsWith(".docx")
+                            ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            : "text/plain; charset=UTF-8";
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             if (title != null && !title.isBlank()) {
                 writeField(body, boundary, "title", title.trim());
