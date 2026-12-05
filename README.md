@@ -23,7 +23,9 @@ The service binds to loopback by default. Visit `http://127.0.0.1:8000/docs` for
 
 ### Ingest plain text
 
-`POST /api/v1/documents/text` stores a title, optional source reference, normalized text, and overlapping chunks in the local SQLite database. Each chunk records its offsets in the stored text for later source references. Requests accept up to 2 MB of text. For example:
+`POST /api/v1/documents/text` stores a title, optional source reference, normalized text, and overlapping chunks in the local SQLite database. Each chunk records its offsets in the stored text for later source references. Requests accept up to 2 million characters. For example:
+
+Chunking defaults to 1,200 characters with 160 characters of overlap. Set `LAWSPHERE_CHUNK_SIZE` and `LAWSPHERE_CHUNK_OVERLAP` to tune future ingests; overlap must be smaller than the chunk size. Existing documents are not re-chunked when these settings change.
 
 ```powershell
 $body = @{
@@ -120,6 +122,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Phase 2, slice 5: local grounded answer generation with returned source excerpts
 - [x] Phase 2, slice 6: optional local OCR fallback for scanned PDF pages
 - [x] Phase 2, slice 7: missing and out-of-range answer citation marker warnings
+- [x] Phase 2, slice 8: configurable chunk size and overlap for new ingests
 - [ ] Phase 2: answer quality evaluation
 - [x] Desktop UI slice 1: ask from indexed sources and inspect retrieved citations
 - [x] Desktop UI slice 2: PDF/DOCX upload, library listing, and document indexing

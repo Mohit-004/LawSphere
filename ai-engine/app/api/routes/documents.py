@@ -58,7 +58,12 @@ def _store_document(
     stored_path: Path | None = None,
     page_ranges: list[tuple[int, int]] | None = None,
 ) -> DocumentIngestResponse:
-    segments = chunk_text(content, page_ranges=page_ranges)
+    segments = chunk_text(
+        content,
+        max_chars=settings.chunk_size,
+        overlap=settings.chunk_overlap,
+        page_ranges=page_ranges,
+    )
     document_id = str(uuid4())
     digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
     document = Document(

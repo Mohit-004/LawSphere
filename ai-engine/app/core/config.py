@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -26,6 +27,14 @@ class Settings(BaseSettings):
     ocr_tessdata_path: Path | None = None
     vector_store_path: Path = _PROJECT_ROOT / "local-data" / "vectors"
     vector_collection_prefix: str = "lawsphere_chunks"
+    chunk_size: int = Field(default=1200, gt=0)
+    chunk_overlap: int = Field(default=160, ge=0)
+
+    @model_validator(mode="after")
+    def validate_chunk_overlap(self) -> "Settings":
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
 
     model_config = SettingsConfigDict(
         env_prefix="LAWSPHERE_",
