@@ -183,6 +183,7 @@ public final class DashboardController {
             view.showLibraryMessage("Indexed " + result.indexedChunks() + " chunks with "
                     + result.embeddingModel() + ".");
             view.setLibraryBusy(false);
+            refreshDocuments();
         });
         task.setOnFailed(event -> {
             Throwable failure = task.getException();

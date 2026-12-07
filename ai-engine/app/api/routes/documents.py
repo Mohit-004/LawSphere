@@ -105,6 +105,8 @@ def _store_document(
         source=document.source,
         document_type=document.document_type,
         chunk_count=len(document.chunks),
+        indexed=False,
+        indexed_model=None,
         created_at=document.created_at,
         status="stored",
         content_sha256=document.content_sha256,
@@ -206,6 +208,8 @@ def list_documents(
                 source=document.source,
                 document_type=document.document_type,
                 chunk_count=len(document.chunks),
+                indexed=document.indexed_embedding_model == settings.embedding_model,
+                indexed_model=document.indexed_embedding_model,
                 created_at=document.created_at,
             )
             for document in documents
@@ -285,6 +289,16 @@ def index_document(
         raise HTTPException(status_code=503, detail=str(exception)) from exception
     except VectorStoreError as exception:
         raise HTTPException(status_code=500, detail=str(exception)) from exception
+
+    document.indexed_embedding_model = settings.embedding_model
+    try:
+        session.commit()
+    except SQLAlchemyError as exception:
+        session.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Vectors were stored, but indexing status could not be saved in the local database.",
+        ) from exception
 
     return DocumentIndexResponse(
         document_id=document.id,

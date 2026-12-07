@@ -6,6 +6,8 @@ public record DocumentIngestResponse(
         String source,
         String documentType,
         int chunkCount,
+        boolean indexed,
+        String indexedModel,
         String createdAt,
         String status,
         String contentSha256) {

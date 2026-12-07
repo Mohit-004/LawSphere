@@ -81,7 +81,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/search/ask" `
 
 ### JavaFX desktop shell
 
-Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX/TXT files or paste plain text, inspect stored documents, index their chunks, or delete a document. Deletion asks for confirmation, removes local metadata and vectors, and deletes the stored original when accessible. The **Ask** tab sends questions to the local grounded-answer endpoint, optionally scoped to a selected document, and displays the answer with retrieved source excerpts. Save a completed answer and its citation excerpts as a Markdown report from the Ask tab. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
+Install Python 3.11 or later, Java 21, and Maven. From the project folder, prepare the Python environment with the setup script. The script installs it in `%LOCALAPPDATA%\LawSphere\python-env` on Windows. Then launch the dashboard from `desktop-app/`. It starts the local API if needed, checks service and Ollama readiness on a background thread, and lists installed models. Use the **Library** tab to upload PDF/DOCX/TXT files or paste plain text, inspect stored documents, index their chunks, or delete a document. The list shows whether each source is indexed with the configured embedding model; documents indexed before this status was added may need one reindex operation to record their model. The Ask source selector only offers documents indexed with the current embedding model. Deletion asks for confirmation, removes local metadata and vectors, and deletes the stored original when accessible. The **Ask** tab sends questions to the local grounded-answer endpoint, optionally scoped to a selected document, and displays the answer with retrieved source excerpts. Save a completed answer and its citation excerpts as a Markdown report from the Ask tab. Closing the window stops only the backend process started by this application. Managed runs keep the database and logs under `%LOCALAPPDATA%\LawSphere`.
 
 ```powershell
 .\scripts\setup-python.ps1
@@ -132,6 +132,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 6: export a grounded answer and source excerpts as Markdown
 - [x] Desktop UI slice 7: show configured Ollama model readiness and install commands
 - [x] Desktop UI slice 8: upload UTF-8 TXT source files
+- [x] Desktop UI slice 9: show indexing state for the configured embedding model
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 

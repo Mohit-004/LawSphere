@@ -57,7 +57,7 @@ public final class DashboardView extends BorderPane {
     private final TextArea pastedTextContent = new TextArea();
     private final Button ingestTextButton = new Button("Store text and create chunks");
     private final Button refreshDocumentsButton = new Button("Refresh library");
-    private final Button indexButton = new Button("Index selected document");
+    private final Button indexButton = new Button("Index or reindex selected document");
     private final Button deleteButton = new Button("Delete selected document");
     private Path selectedFile;
     private AskResponse latestResponse;
@@ -99,7 +99,8 @@ public final class DashboardView extends BorderPane {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null
                         : item.title() + " · " + item.documentType().toUpperCase()
-                                + " · " + item.chunkCount() + " chunks");
+                                + " · " + item.chunkCount() + " chunks · "
+                                + (item.indexed() ? "indexed" : "needs indexing"));
             }
         });
         documents.getSelectionModel().selectedItemProperty().addListener(
@@ -360,7 +361,8 @@ public final class DashboardView extends BorderPane {
 
     public void showDocuments(List<DocumentSummary> storedDocuments) {
         documents.getItems().setAll(storedDocuments);
-        askSourceScope.getItems().setAll(storedDocuments);
+        askSourceScope.getItems().setAll(
+                storedDocuments.stream().filter(DocumentSummary::indexed).toList());
         askSourceScope.setValue(null);
     }
 

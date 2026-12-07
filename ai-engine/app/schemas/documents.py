@@ -26,6 +26,8 @@ class DocumentSummary(BaseModel):
     source: str | None
     document_type: str
     chunk_count: int
+    indexed: bool
+    indexed_model: str | None
     created_at: datetime
 
 

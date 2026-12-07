@@ -6,5 +6,7 @@ public record DocumentSummary(
         String source,
         String documentType,
         int chunkCount,
+        boolean indexed,
+        String indexedModel,
         String createdAt) {
 }

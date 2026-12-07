@@ -38,6 +38,10 @@ def _apply_sqlite_migrations(engine: Engine) -> None:
             ))
         if "stored_path" not in document_columns:
             connection.execute(text("ALTER TABLE documents ADD COLUMN stored_path VARCHAR(4096)"))
+        if "indexed_embedding_model" not in document_columns:
+            connection.execute(text(
+                "ALTER TABLE documents ADD COLUMN indexed_embedding_model VARCHAR(250)"
+            ))
 
         chunk_columns = {column["name"] for column in inspect(connection).get_columns("document_chunks")}
         if "page_number" not in chunk_columns:
