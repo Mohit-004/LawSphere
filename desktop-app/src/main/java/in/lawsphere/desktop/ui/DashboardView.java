@@ -43,6 +43,8 @@ public final class DashboardView extends BorderPane {
     private final Label citationWarning = new Label();
     private final Label citationNote = new Label(
             "Citation checks only validate marker numbers; verify the answer against the source passages.");
+    private final Label legalResearchNotice = new Label(
+            "Research assistance only. Verify legal information against authoritative, current sources; this is not legal advice.");
     private final Label exportStatus = new Label();
     private final Button exportButton = new Button("Save answer as Markdown");
     private final ComboBox<DocumentSummary> askSourceScope = new ComboBox<>();
@@ -191,13 +193,15 @@ public final class DashboardView extends BorderPane {
         citationWarning.setWrapText(true);
         citationNote.getStyleClass().add("subtitle");
         citationNote.setWrapText(true);
+        legalResearchNotice.getStyleClass().add("subtitle");
+        legalResearchNotice.setWrapText(true);
         exportStatus.getStyleClass().add("summary");
         exportStatus.setWrapText(true);
         exportButton.getStyleClass().add("secondary-button");
         exportButton.setDisable(true);
         VBox content = new VBox(12, heading, note, new Label("Search within (optional)"),
                 askSourceScope, question, askButton, askError,
-                new Label("Answer"), answer, citationWarning, citationNote,
+                new Label("Answer"), answer, legalResearchNotice, citationWarning, citationNote,
                 new Label("Retrieved sources"), citations, exportButton, exportStatus);
         content.setPadding(new Insets(20, 36, 24, 36));
         VBox.setVgrow(answer, Priority.ALWAYS);

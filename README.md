@@ -134,6 +134,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 8: upload UTF-8 TXT source files
 - [x] Desktop UI slice 9: show indexing state for the configured embedding model
 - [x] Desktop UI slice 10: show the last embedding model used and identify documents needing reindexing
+- [x] Desktop UI slice 11: display a legal research and source verification notice with answers
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 
