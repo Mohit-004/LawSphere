@@ -100,7 +100,7 @@ public final class DashboardView extends BorderPane {
                 setText(empty || item == null ? null
                         : item.title() + " · " + item.documentType().toUpperCase()
                                 + " · " + item.chunkCount() + " chunks · "
-                                + (item.indexed() ? "indexed" : "needs indexing"));
+                                + indexingStatus(item));
             }
         });
         documents.getSelectionModel().selectedItemProperty().addListener(
@@ -301,6 +301,16 @@ public final class DashboardView extends BorderPane {
 
     private String formatScope(DocumentSummary document) {
         return document.title() + " (" + document.documentType().toUpperCase() + ")";
+    }
+
+    private String indexingStatus(DocumentSummary document) {
+        if (document.indexed()) {
+            return "indexed with " + document.indexedModel();
+        }
+        if (document.indexedModel() != null && !document.indexedModel().isBlank()) {
+            return "needs reindexing (last: " + document.indexedModel() + ")";
+        }
+        return "needs indexing";
     }
 
     public void setLibraryHandlers(
