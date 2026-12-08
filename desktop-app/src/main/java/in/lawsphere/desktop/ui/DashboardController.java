@@ -107,6 +107,9 @@ public final class DashboardController {
             if (source.source() != null && !source.source().isBlank()) {
                 report.append("**Source:** ").append(source.source()).append("  \n");
             }
+            if (source.sourceUrl() != null && !source.sourceUrl().isBlank()) {
+                report.append("**Source URL:** <").append(source.sourceUrl()).append(">  \n");
+            }
             if (source.pageNumber() != null) {
                 report.append("**Page:** ").append(source.pageNumber()).append("  \n");
             }
@@ -150,7 +153,7 @@ public final class DashboardController {
             protected DocumentIngestResponse call() {
                 processManager.startIfNeeded();
                 return client.uploadDocument(
-                        selection.file(), selection.title(), selection.source());
+                        selection.file(), selection.title(), selection.source(), selection.sourceUrl());
             }
         };
         task.setOnSucceeded(event -> {
@@ -201,7 +204,7 @@ public final class DashboardController {
             protected DocumentIngestResponse call() {
                 processManager.startIfNeeded();
                 return client.ingestText(
-                        selection.title(), selection.source(), selection.content());
+                        selection.title(), selection.source(), selection.sourceUrl(), selection.content());
             }
         };
         task.setOnSucceeded(event -> {

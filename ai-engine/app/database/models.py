@@ -14,6 +14,7 @@ class Document(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     title: Mapped[str] = mapped_column(String(250), nullable=False)
     source: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     document_type: Mapped[str] = mapped_column(String(10), default="text", nullable=False)
     stored_path: Mapped[str | None] = mapped_column(String(4096), nullable=True)
     indexed_embedding_model: Mapped[str | None] = mapped_column(String(250), nullable=True)

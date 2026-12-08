@@ -2,6 +2,7 @@
 
 import hashlib
 from pathlib import Path
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -55,6 +56,7 @@ def _store_document(
     source: str | None,
     content: str,
     document_type: str,
+    source_url: str | None = None,
     stored_path: Path | None = None,
     page_ranges: list[tuple[int, int]] | None = None,
 ) -> DocumentIngestResponse:
@@ -70,6 +72,7 @@ def _store_document(
         id=document_id,
         title=title,
         source=source,
+        source_url=source_url,
         document_type=document_type,
         stored_path=str(stored_path) if stored_path else None,
         content=content,
@@ -103,6 +106,7 @@ def _store_document(
         id=document.id,
         title=document.title,
         source=document.source,
+        source_url=document.source_url,
         document_type=document.document_type,
         chunk_count=len(document.chunks),
         indexed=False,
@@ -129,6 +133,7 @@ def ingest_text_document(
         source=request.source,
         content=content,
         document_type="text",
+        source_url=request.source_url,
     )
 
 
@@ -137,6 +142,7 @@ def upload_document(
     file: UploadFile = File(...),
     title: str | None = Form(default=None, max_length=250),
     source: str | None = Form(default=None, max_length=2000),
+    source_url: str | None = Form(default=None, max_length=2048),
     session: Session = Depends(get_database_session),
 ) -> DocumentIngestResponse:
     """Extract and store PDF, DOCX, or UTF-8 TXT text with the original locally."""
@@ -172,6 +178,23 @@ def upload_document(
     if len(document_title) > 250:
         raise HTTPException(status_code=422, detail="Document titles are limited to 250 characters.")
     document_type = extension[1:]
+    if source_url is not None:
+        source_url = source_url.strip() or None
+    if source_url is not None:
+        parsed_url = urlparse(source_url)
+        try:
+            parsed_url.port
+        except ValueError as exception:
+            raise HTTPException(
+                status_code=422,
+                detail="Source URL must be a valid HTTP or HTTPS URL.",
+            ) from exception
+        if (parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname
+                or any(character.isspace() for character in source_url)):
+            raise HTTPException(
+                status_code=422,
+                detail="Source URL must be an absolute HTTP or HTTPS URL.",
+            )
 
     storage_directory = settings.database_path.parent.parent / "documents"
     storage_directory.mkdir(parents=True, exist_ok=True)
@@ -186,6 +209,7 @@ def upload_document(
         source=source,
         content=extracted.text,
         document_type=document_type,
+        source_url=source_url,
         stored_path=stored_path,
         page_ranges=extracted.page_ranges,
     )
@@ -206,6 +230,7 @@ def list_documents(
                 id=document.id,
                 title=document.title,
                 source=document.source,
+                source_url=document.source_url,
                 document_type=document.document_type,
                 chunk_count=len(document.chunks),
                 indexed=document.indexed_embedding_model == settings.embedding_model,
@@ -334,6 +359,7 @@ def semantic_search(request: SemanticSearchRequest) -> SemanticSearchResponse:
                 chunk_index=payload["chunk_index"],
                 title=payload["title"],
                 source=payload.get("source"),
+                source_url=payload.get("source_url"),
                 document_type=payload["document_type"],
                 text=payload["text"],
                 start_offset=payload["start_offset"],

@@ -6,6 +6,7 @@ public record SourceCitation(
         int chunkIndex,
         String title,
         String source,
+        String sourceUrl,
         String documentType,
         String text,
         int startOffset,

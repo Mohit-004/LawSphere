@@ -50,12 +50,14 @@ public final class DashboardView extends BorderPane {
     private final ComboBox<DocumentSummary> askSourceScope = new ComboBox<>();
     private final TextField documentTitle = new TextField();
     private final TextField documentSource = new TextField();
+    private final TextField documentSourceUrl = new TextField();
     private final Label selectedFileLabel = new Label("No file selected");
     private final Label libraryMessage = new Label();
     private final ListView<DocumentSummary> documents = new ListView<>();
     private final Button uploadButton = new Button("Upload PDF/DOCX/TXT");
     private final TextField pastedTextTitle = new TextField();
     private final TextField pastedTextSource = new TextField();
+    private final TextField pastedTextSourceUrl = new TextField();
     private final TextArea pastedTextContent = new TextArea();
     private final Button ingestTextButton = new Button("Store text and create chunks");
     private final Button refreshDocumentsButton = new Button("Refresh library");
@@ -125,12 +127,14 @@ public final class DashboardView extends BorderPane {
     private VBox createFileUploadPane() {
         documentTitle.setPromptText("Document title (optional)");
         documentSource.setPromptText("Source reference (optional)");
+        documentSourceUrl.setPromptText("Official source URL (optional)");
         selectedFileLabel.getStyleClass().add("summary");
         uploadButton.getStyleClass().add("secondary-button");
         refreshDocumentsButton.getStyleClass().add("secondary-button");
         indexButton.getStyleClass().add("secondary-button");
         deleteButton.getStyleClass().add("secondary-button");
-        VBox content = new VBox(10, documentTitle, documentSource, selectedFileLabel, uploadButton);
+        VBox content = new VBox(10, documentTitle, documentSource, documentSourceUrl,
+                selectedFileLabel, uploadButton);
         content.setPadding(new Insets(12));
         return content;
     }
@@ -138,11 +142,13 @@ public final class DashboardView extends BorderPane {
     private VBox createPastedTextPane() {
         pastedTextTitle.setPromptText("Document title");
         pastedTextSource.setPromptText("Source reference (optional)");
+        pastedTextSourceUrl.setPromptText("Official source URL (optional)");
         pastedTextContent.setPromptText("Paste or type source text here (up to 2 million characters).");
         pastedTextContent.setWrapText(true);
         ingestTextButton.getStyleClass().add("secondary-button");
         VBox.setVgrow(pastedTextContent, Priority.ALWAYS);
-        VBox content = new VBox(10, pastedTextTitle, pastedTextSource, pastedTextContent, ingestTextButton);
+        VBox content = new VBox(10, pastedTextTitle, pastedTextSource, pastedTextSourceUrl,
+                pastedTextContent, ingestTextButton);
         content.setPadding(new Insets(12));
         VBox.setVgrow(pastedTextContent, Priority.ALWAYS);
         return content;
@@ -340,10 +346,12 @@ public final class DashboardView extends BorderPane {
                 documentTitle.setText(extensionPosition > 0 ? name.substring(0, extensionPosition) : name);
             }
             uploadHandler.accept(new UploadSelection(
-                    selectedFile, documentTitle.getText(), documentSource.getText()));
+                    selectedFile, documentTitle.getText(), documentSource.getText(),
+                    documentSourceUrl.getText()));
         });
         ingestTextButton.setOnAction(event -> textHandler.accept(new TextIngestSelection(
-                pastedTextTitle.getText(), pastedTextSource.getText(), pastedTextContent.getText())));
+                pastedTextTitle.getText(), pastedTextSource.getText(), pastedTextSourceUrl.getText(),
+                pastedTextContent.getText())));
         indexButton.setOnAction(event -> {
             DocumentSummary selected = documents.getSelectionModel().getSelectedItem();
             if (selected != null) {
@@ -384,9 +392,11 @@ public final class DashboardView extends BorderPane {
         uploadButton.setDisable(busy);
         documentTitle.setDisable(busy);
         documentSource.setDisable(busy);
+        documentSourceUrl.setDisable(busy);
         ingestTextButton.setDisable(busy);
         pastedTextTitle.setDisable(busy);
         pastedTextSource.setDisable(busy);
+        pastedTextSourceUrl.setDisable(busy);
         pastedTextContent.setDisable(busy);
         refreshDocumentsButton.setDisable(busy);
         documents.setDisable(busy);
@@ -398,10 +408,10 @@ public final class DashboardView extends BorderPane {
         libraryMessage.setText(message);
     }
 
-    public record UploadSelection(Path file, String title, String source) {
+    public record UploadSelection(Path file, String title, String source, String sourceUrl) {
     }
 
-    public record TextIngestSelection(String title, String source, String content) {
+    public record TextIngestSelection(String title, String source, String sourceUrl, String content) {
     }
 
     public record AskSelection(String question, String documentId) {
@@ -413,6 +423,7 @@ public final class DashboardView extends BorderPane {
     public void clearPastedText() {
         pastedTextTitle.clear();
         pastedTextSource.clear();
+        pastedTextSourceUrl.clear();
         pastedTextContent.clear();
     }
 
@@ -449,6 +460,9 @@ public final class DashboardView extends BorderPane {
         String reference = source.source() == null || source.source().isBlank()
                 ? source.title()
                 : source.title() + " · " + source.source();
+        if (source.sourceUrl() != null && !source.sourceUrl().isBlank()) {
+            reference += " · " + source.sourceUrl();
+        }
         return "[S" + index + "] " + reference + location + System.lineSeparator() + source.text();
     }
 

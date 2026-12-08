@@ -38,7 +38,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/documents/text" `
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/documents"
 ```
 
-PDF, DOCX, and UTF-8 TXT files can be submitted as multipart uploads to `POST /api/v1/documents/upload` (20 MB maximum). The original file is saved under the local `documents/` data folder; extracted text and chunks go into SQLite. Text files are decoded as UTF-8 (an optional UTF-8 BOM is accepted). PDF chunk metadata includes its page number. Password-protected PDFs are rejected. Pages without embedded text use local Tesseract OCR when it is installed; PyMuPDF invokes Tesseract for OCR ([OCR API documentation](https://pymupdf.readthedocs.io/en/latest/page.html#Page.get_textpage_ocr)). Install Tesseract and the desired language data separately; the default language is English (`eng`). Set `LAWSPHERE_OCR_LANGUAGE` for another installed language, `LAWSPHERE_OCR_DPI` to adjust OCR resolution, and `LAWSPHERE_OCR_TESSDATA_PATH` if the language data directory is not auto-detected. Set `LAWSPHERE_OCR_ENABLED=false` to disable OCR. For a manual upload, use the interactive form at `http://127.0.0.1:8000/docs`, or run:
+PDF, DOCX, and UTF-8 TXT files can be submitted as multipart uploads to `POST /api/v1/documents/upload` (20 MB maximum). The original file is saved under the local `documents/` data folder; extracted text and chunks go into SQLite. Text files are decoded as UTF-8 (an optional UTF-8 BOM is accepted). PDF chunk metadata includes its page number. Password-protected PDFs are rejected. Pages without embedded text use local Tesseract OCR when it is installed; PyMuPDF invokes Tesseract for OCR ([OCR API documentation](https://pymupdf.readthedocs.io/en/latest/page.html#Page.get_textpage_ocr)). Install Tesseract and the desired language data separately; the default language is English (`eng`). Set `LAWSPHERE_OCR_LANGUAGE` for another installed language, `LAWSPHERE_OCR_DPI` to adjust resolution, and `LAWSPHERE_OCR_TESSDATA_PATH` if the language data directory is not auto-detected. Set `LAWSPHERE_OCR_ENABLED=false` to disable OCR. An optional HTTP/HTTPS source URL can be attached during upload or text ingestion; it is kept as local metadata, included in retrieved citations and Markdown exports, and is not fetched automatically. For a manual upload, use the interactive form at `http://127.0.0.1:8000/docs`, or run:
 
 ```powershell
 curl.exe -F "file=@C:\path\to\document.pdf" `
@@ -135,6 +135,7 @@ Application data is stored under `%LOCALAPPDATA%\LawSphere` and remains outside 
 - [x] Desktop UI slice 9: show indexing state for the configured embedding model
 - [x] Desktop UI slice 10: show the last embedding model used and identify documents needing reindexing
 - [x] Desktop UI slice 11: display a legal research and source verification notice with answers
+- [x] Phase 3, slice 1: preserve manually supplied HTTP/HTTPS source URLs in document metadata and citations
 - [ ] Phase 3 onward: authoritative Indian legal sources, document management improvements, packaging
 - [ ] Version 2: ontology and knowledge-graph extension after Version 1 is functional
 

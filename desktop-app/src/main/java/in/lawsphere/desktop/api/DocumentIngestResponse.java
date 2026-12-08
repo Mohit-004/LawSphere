@@ -4,6 +4,7 @@ public record DocumentIngestResponse(
         String id,
         String title,
         String source,
+        String sourceUrl,
         String documentType,
         int chunkCount,
         boolean indexed,

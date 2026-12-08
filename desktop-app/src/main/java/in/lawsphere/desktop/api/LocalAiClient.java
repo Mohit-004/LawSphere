@@ -82,7 +82,7 @@ public final class LocalAiClient {
         return get("/api/v1/documents", DocumentListResponse.class);
     }
 
-    public DocumentIngestResponse uploadDocument(Path file, String title, String source) {
+    public DocumentIngestResponse uploadDocument(Path file, String title, String source, String sourceUrl) {
         String boundary = "LawSphere-" + UUID.randomUUID();
         if (title != null && title.length() > 250) {
             throw new AiServiceException("Document titles are limited to 250 characters.");
@@ -90,6 +90,7 @@ public final class LocalAiClient {
         if (source != null && source.length() > 2000) {
             throw new AiServiceException("Source references are limited to 2,000 characters.");
         }
+        validateSourceUrl(sourceUrl);
         try {
             long fileSize = Files.size(file);
             if (fileSize > 20L * 1024 * 1024) {
@@ -111,6 +112,9 @@ public final class LocalAiClient {
             if (source != null && !source.isBlank()) {
                 writeField(body, boundary, "source", source.trim());
             }
+            if (sourceUrl != null && !sourceUrl.isBlank()) {
+                writeField(body, boundary, "source_url", sourceUrl.trim());
+            }
             body.write(("--" + boundary + "\r\n"
                     + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
                     + "Content-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
@@ -128,7 +132,7 @@ public final class LocalAiClient {
         }
     }
 
-    public DocumentIngestResponse ingestText(String title, String source, String content) {
+    public DocumentIngestResponse ingestText(String title, String source, String sourceUrl, String content) {
         if (title == null || title.isBlank()) {
             throw new AiServiceException("Enter a title for the text document.");
         }
@@ -138,6 +142,7 @@ public final class LocalAiClient {
         if (source != null && source.length() > 2000) {
             throw new AiServiceException("Source references are limited to 2,000 characters.");
         }
+        validateSourceUrl(sourceUrl);
         if (content == null || content.isBlank()) {
             throw new AiServiceException("Paste text content before ingesting.");
         }
@@ -150,6 +155,9 @@ public final class LocalAiClient {
         if (source != null && !source.isBlank()) {
             payload.put("source", source.trim());
         }
+        if (sourceUrl != null && !sourceUrl.isBlank()) {
+            payload.put("source_url", sourceUrl.trim());
+        }
         HttpRequest request = HttpRequest.newBuilder(baseUri.resolve("/api/v1/documents/text"))
                 .timeout(Duration.ofMinutes(2))
                 .header("Accept", "application/json")
@@ -157,6 +165,25 @@ public final class LocalAiClient {
                 .POST(HttpRequest.BodyPublishers.ofString(serialize(payload)))
                 .build();
         return send(request, DocumentIngestResponse.class);
+    }
+
+    private void validateSourceUrl(String sourceUrl) {
+        if (sourceUrl == null || sourceUrl.isBlank()) {
+            return;
+        }
+        if (sourceUrl.length() > 2048) {
+            throw new AiServiceException("Source URLs are limited to 2,048 characters.");
+        }
+        URI uri;
+        try {
+            uri = URI.create(sourceUrl.trim());
+        } catch (IllegalArgumentException exception) {
+            throw new AiServiceException("Enter a valid HTTP or HTTPS source URL.");
+        }
+        if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                || uri.getHost() == null) {
+            throw new AiServiceException("Enter a valid HTTP or HTTPS source URL.");
+        }
     }
 
     public DocumentIndexResponse indexDocument(String documentId) {

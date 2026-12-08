@@ -96,6 +96,8 @@ def index_document_chunks(
             }
             if document.source is not None:
                 payload["source"] = document.source
+            if document.source_url is not None:
+                payload["source_url"] = document.source_url
             if chunk.page_number is not None:
                 payload["page_number"] = chunk.page_number
             points.append(models.PointStruct(id=point_id, vector=vector, payload=payload))
